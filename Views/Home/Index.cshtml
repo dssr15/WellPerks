@@ -1,0 +1,165 @@
+﻿@model WellPerks.Models.DashboardViewModel
+@inject IWebHostEnvironment Env
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <h1 class="mb-1">Good day, @Model.Name</h1>
+    <p class="text-muted mb-4">Here is where you stand today.</p>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <div class="text-muted">Points balance</div>
+                <div style="font-size:40px;font-weight:600">@Model.Points</div>
+                <a asp-controller="Perks" asp-action="Index" class="btn btn-primary mt-3">Browse perks</a>
+                
+                @if (Env.IsDevelopment())
+                {
+                    <div class="mt-3">
+                        <a asp-controller="Demo" asp-action="Index" class="text-muted small">Demo mode: sign in without a password</a>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <div class="text-muted">Your department</div>
+                    @if (Model.Department != null)
+                    {
+                        <div style="font-size:22px;font-weight:600">@Model.Department</div>
+                        @if (Model.DepartmentRank != null)
+                        {
+                            <div class="text-muted small">Ranked #@Model.DepartmentRank of @Model.DepartmentCount this month</div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-muted">Not assigned yet. HR will assign your department.</div>
+                    }
+                </div>
+                <a asp-controller="Leaderboard" asp-action="Index" class="btn btn-primary">View leaderboard</a>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted">Your level</div>
+                        <div style="font-size:28px;font-weight:600">@Model.LevelName</div>
+                    </div>
+                    <span class="pill">@Model.LifetimePoints lifetime points</span>
+                </div>
+                <div class="progress mt-3" style="height:8px" role="progressbar"
+                     aria-valuenow="@Model.LevelPercent" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar" style="width:@(Model.LevelPercent)%"></div>
+                </div>
+                <div class="text-muted small mt-2">
+                    @if (Model.PointsToNext != null)
+                    {
+                        <span>@Model.PointsToNext points to reach @Model.NextLevelName</span>
+                    }
+                    else
+                    {
+                        <span>You have reached the top level.</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+                <h5 class="mb-0">Streak and badges</h5>
+                <div class="text-muted small">Log activity on consecutive days to earn bonus points.</div>
+            </div>
+            <span class="pill">@Model.CurrentStreak day@(Model.CurrentStreak == 1 ? "" : "s") streak</span>
+        </div>
+        <partial name="_BadgeShelf" model="Model.Achievements" />
+    </div>
+    <div class="card p-4">
+        <h5 class="mb-3">My Challenges</h5>
+
+        @if (!Model.ActiveChallenges.Any())
+        {
+            <p class="text-muted">You haven't joined any active challenges. <a asp-controller="Challenges" asp-action="Index">Browse challenges</a></p>
+        }
+        else
+        {
+            @foreach (var c in Model.ActiveChallenges)
+            {
+                var done = Model.Progress.ContainsKey(c.Id) ? Model.Progress[c.Id] : 0;
+                var target = Math.Max(c.TargetAmount, 1);
+                var pct = Math.Min(100, done * 100 / target);
+
+                <div class="border-top py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="fw-semibold">@c.Name @if (c.IsTeam) {
+                            <span class="pill ms-1">Team</span>
+                        }
+                    </div>
+                        @if (done >= target)
+                        {
+                            <span class="pill">Completed</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">+@c.RewardPoints pts when complete</span>
+                        }
+                    </div>
+                    <div class="progress mt-2" style="height:8px" role="progressbar"
+                         aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width:@(pct)%"></div>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted small mt-1">
+                        <span>@done.ToString("N0") / @c.TargetAmount.ToString("N0") @c.Unit</span>
+                        <span>Ends @c.EndDate.ToString("dd MMM")</span>
+                    </div>
+                </div>
+            }
+            <a asp-controller="Activities" asp-action="Create" class="btn btn-primary mt-3">Log progress</a>
+        }
+    </div>
+}
+else
+{
+    <section class="hero text-center">
+        <span class="pill">Corporate wellness, made simple</span>
+        <h1 class="hero-title">Healthy habits that <span class="text-accent">pay off</span></h1>
+        <p class="text-muted hero-sub">Join team challenges, earn points for staying active, and redeem them for lifestyle perks.</p>
+        <div class="d-flex gap-2 justify-content-center">
+            <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary">Get started</a>
+            <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-light-green">Log in</a>
+        </div>
+    </section>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <span class="pill align-self-start">1</span>
+                <h2 class="h6 mt-3">Join a challenge</h2>
+                <div class="text-muted small">Pick a goal such as 10,000 steps or daily hydration.</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <span class="pill align-self-start">2</span>
+                <h2 class="h6 mt-3">Log and earn</h2>
+                <div class="text-muted small">Submit your progress. HR verifies it and awards points.</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4 h-100">
+                <span class="pill align-self-start">3</span>
+                <h2 class="h6 mt-3">Redeem perks</h2>
+                <div class="text-muted small">Spend points on gym passes, meal kits and more.</div>
+            </div>
+        </div>
+    </div>
+}

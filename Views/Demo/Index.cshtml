@@ -1,0 +1,41 @@
+﻿@model List<WellPerks.Controllers.DemoUserRow>
+
+@{
+    ViewData["Title"] = "Demo accounts";
+    var admins = Model.Where(r => r.IsAdmin).ToList();
+    var staff = Model.Where(r => !r.IsAdmin).ToList();
+}
+
+<div class="mb-4" style="max-width:1100px">
+    <h1 class="mb-1">Demo accounts</h1>
+    <div class="text-muted">Click any card to sign in as that person. No password needed. Development mode only.</div>
+</div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<h2 class="h6 text-muted mb-3">HR / Admin</h2>
+<div class="row g-3 mb-4" style="max-width:1100px">
+    @foreach (var r in admins)
+    {
+        <div class="col-md-6 col-xl-4">
+            <partial name="_DemoCard" model="r" />
+        </div>
+    }
+</div>
+
+<h2 class="h6 text-muted mb-3">Employees</h2>
+<div class="row g-3" style="max-width:1100px">
+    @foreach (var r in staff)
+    {
+        <div class="col-md-6 col-xl-4">
+            <partial name="_DemoCard" model="r" />
+        </div>
+    }
+    @if (!staff.Any())
+    {
+        <div class="text-muted">No employee accounts yet. Run the demo seeder or register one.</div>
+    }
+</div>

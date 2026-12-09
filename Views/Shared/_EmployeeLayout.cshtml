@@ -1,0 +1,68 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@inject IWebHostEnvironment Env
+@{
+    var me = await UserManager.GetUserAsync(User);
+    var display = !string.IsNullOrWhiteSpace(me?.FullName) ? me!.FullName : User.Identity?.Name;
+
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var act = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    string On(string c, string? a = null) => ctrl == c && (a == null || act == a) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/svg+xml" href="~/images/favicon.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - WellPerks</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="admin-shell">
+        <aside class="admin-side">
+            <a asp-controller="Home" asp-action="Index" class="admin-brand brand-link">
+                <img src="~/images/logo.svg" alt="" width="32" height="32" />
+                <span>WellPerks</span>
+            </a>
+
+            <nav class="admin-nav" aria-label="Main navigation">
+                <a class="side-link @On("Home")" asp-controller="Home" asp-action="Index">Dashboard</a>
+                <a class="side-link @On("Challenges")" asp-controller="Challenges" asp-action="Index">Challenges</a>
+                <a class="side-link @On("Activities")" asp-controller="Activities" asp-action="Index">Activity</a>
+                <a class="side-link @On("Perks")" asp-controller="Perks" asp-action="Index">Perks</a>
+                <a class="side-link @On("Redemptions")" asp-controller="Redemptions" asp-action="Index">My Redemptions</a>
+                <a class="side-link @On("Leaderboard")" asp-controller="Leaderboard" asp-action="Index">Leaderboard</a>
+            </nav>
+
+            <div class="admin-user">
+                <div class="small fw-semibold text-truncate">@display</div>
+                <div class="small text-muted text-truncate">@me?.Email</div>
+                <a asp-controller="Profile" asp-action="Index" class="small d-block mt-1">My profile</a>
+               
+                @if (Env.IsDevelopment())
+                {
+                    <a asp-controller="Demo" asp-action="Index" class="small d-block mt-1">Switch demo user</a>
+                }
+
+                <form asp-area="Identity" asp-page="/Account/Logout"
+                      asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })" method="post">
+                    <button type="submit" class="btn btn-light-green btn-sm w-100 mt-2">Logout</button>
+                </form>
+            </div>
+        </aside>
+
+        <main class="admin-main" role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

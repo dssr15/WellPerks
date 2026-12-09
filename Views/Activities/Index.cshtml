@@ -1,0 +1,64 @@
+@model IEnumerable<WellPerks.Models.ActivityLog>
+
+@{
+    ViewData["Title"] = "My activity";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">My activity</h1>
+        <div class="text-muted">Your submissions and their verification status.</div>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">Submit activity</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Challenge</th>
+                    <th>Submitted</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Points</th>
+                    <th>Admin note</th>
+                    <th>Proof</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@item.Challenge?.Name</td>
+                        <td>@item.Date.ToString("dd MMM yyyy")</td>
+                        <td>@item.Amount</td>
+                        <td><span class="pill">@item.Status</span></td>
+                        <td>@(item.Status == "Approved" ? "+" + item.PointsEarned : "-")</td>
+                        <td class="text-muted">@item.AdminComment</td>
+
+                        <td>
+                            @if (item.ProofFileName != null)
+                            {
+                                <a asp-action="Proof" asp-route-id="@item.Id" target="_blank">View</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any())
+    {
+        <p class="text-muted p-3 mb-0">Nothing submitted yet.</p>
+    }
+</div>

@@ -1,0 +1,10 @@
+﻿@{
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        Layout = User.IsInRole("Admin") ? "_AdminLayout" : "_EmployeeLayout";
+    }
+    else
+    {
+        Layout = "_Layout";
+    }
+}

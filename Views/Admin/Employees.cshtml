@@ -1,0 +1,109 @@
+﻿@model List<WellPerks.Models.EmployeeRow>
+
+@{
+    ViewData["Title"] = "Employees";
+    var departments = (string[])ViewBag.Departments;
+    var q = (string?)ViewBag.Q;
+    var dept = (string?)ViewBag.Dept;
+    var unassigned = Model.Count(r => string.IsNullOrEmpty(r.Department));
+    var inactive = Model.Count(r => r.IsLocked);
+}
+
+<div class="mb-4">
+    <h1 class="mb-1">Employees</h1>
+    <div class="text-muted">Manage names, departments and accounts.</div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4"><div class="card p-4"><div class="text-muted">Showing</div><div style="font-size:30px;font-weight:600">@Model.Count</div></div></div>
+    <div class="col-md-4"><div class="card p-4"><div class="text-muted">Unassigned</div><div style="font-size:30px;font-weight:600">@unassigned</div></div></div>
+    <div class="col-md-4"><div class="card p-4"><div class="text-muted">Deactivated</div><div style="font-size:30px;font-weight:600">@inactive</div></div></div>
+</div>
+
+<form method="get" asp-action="Employees" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label text-muted small" for="q">Search</label>
+            <input id="q" name="q" value="@q" class="form-control" placeholder="Name or email" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label text-muted small" for="dept">Department</label>
+            <select id="dept" name="dept" class="form-select">
+                <option value="">All departments</option>
+                <option value="none" selected="@(dept == "none")">Unassigned</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d" selected="@(dept == d)">@d</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="Employees" class="btn btn-light-green">Clear</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Balance</th>
+                    <th>Lifetime</th>
+                    <th>Joined</th>
+                    <th>Last active</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@(string.IsNullOrWhiteSpace(r.FullName) ? "No name yet" : r.FullName)</div>
+                            <div class="text-muted small">@r.Email</div>
+                        </td>
+                        <td>
+                            @if (string.IsNullOrEmpty(r.Department))
+                            {
+                                <span class="text-muted">Unassigned</span>
+                            }
+                            else
+                            {
+                                <span class="pill">@r.Department</span>
+                            }
+                        </td>
+                        <td>@r.PointsBalance.ToString("N0")</td>
+                        <td>@r.LifetimePoints.ToString("N0")</td>
+                        <td>@r.Joined</td>
+                        <td>@(r.LastActive?.ToString("dd MMM yyyy") ?? "-")</td>
+                        <td>
+                            @if (r.IsLocked)
+                            {
+                                <span class="pill" style="background:#F6E3E1;color:#9A3B32">Deactivated</span>
+                            }
+                            else
+                            {
+                                <span class="pill">Active</span>
+                            }
+                        </td>
+                        <td><a asp-action="Edit" asp-route-id="@r.Id">Edit</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any())
+    {
+        <p class="text-muted p-3 mb-0">No employees match your search.</p>
+    }
+</div>

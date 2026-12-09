@@ -1,0 +1,100 @@
+﻿@model WellPerks.Models.EmployeeEditViewModel
+
+@{
+    ViewData["Title"] = "Edit employee";
+    var departments = (string[])ViewBag.Departments;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="mb-1">Edit employee</h1>
+        <div class="text-muted">@Model.Email · @Model.PointsBalance.ToString("N0") points</div>
+    </div>
+    <a asp-action="Employees" class="btn btn-light-green">Back to employees</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <h2 class="h6 mb-3">Details</h2>
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label text-muted"></label>
+                    <input asp-for="FullName" class="form-control" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted" for="email">Sign-in email</label>
+                    <input id="email" value="@Model.Email" class="form-control" disabled />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="PhoneNumber" class="form-label text-muted"></label>
+                    <input asp-for="PhoneNumber" class="form-control" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Department" class="form-label text-muted"></label>
+                    <select asp-for="Department" class="form-select">
+                        <option value="">Unassigned</option>
+                        @foreach (var d in departments)
+                        {
+                            <option value="@d" selected="@(Model.Department == d)">@d</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-primary">Save changes</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-4">
+
+        <div class="card p-4">
+            <h2 class="h6 mb-1">Reset password</h2>
+            <p class="text-muted small">Set a temporary password and share it with the employee. They can change it from their Profile page.</p>
+            <form asp-action="ResetPassword" asp-route-id="@Model.Id" method="post">
+                <div class="mb-3">
+                    <label class="form-label text-muted" for="newPassword">Temporary password</label>
+                    <input id="newPassword" name="newPassword" type="text" class="form-control" autocomplete="off" required />
+                    <div class="form-text">At least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</div>
+                </div>
+                <button class="btn btn-light-green">Reset password</button>
+            </form>
+        </div>
+
+        <div class="card p-4">
+            <h2 class="h6 mb-1">Account status</h2>
+            <p class="text-muted small">
+                @(Model.IsLocked
+                    ? "This account is deactivated and cannot log in."
+                    : "This account is active. Deactivating blocks login but keeps all their history.")
+            </p>
+            <form asp-action="ToggleLock" asp-route-id="@Model.Id" method="post">
+                <button class="btn btn-light-green">@(Model.IsLocked ? "Reactivate account" : "Deactivate account")</button>
+            </form>
+        </div>
+
+        <div class="card p-4" style="border-color:#E8C9C5">
+            <h2 class="h6 mb-1" style="color:#9A3B32">Danger zone</h2>
+            <p class="text-muted small">Permanently removes this employee and all their records. This can't be undone.</p>
+            <div>
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger btn-sm">Delete account</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

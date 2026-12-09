@@ -1,0 +1,129 @@
+@model IEnumerable<WellPerks.Models.Challenge>
+
+@{
+    ViewData["Title"] = "Challenges";
+    var joined = (List<int>)ViewBag.JoinedIds;
+    var progress = (Dictionary<int, int>)ViewBag.Progress;
+    var counts = (Dictionary<string, int>)ViewBag.Counts;
+    var total = (int)ViewBag.Total;
+    var current = (string?)ViewBag.Category;
+    var teamTotals = (Dictionary<int, int>)ViewBag.TeamTotals;
+    string Cat(WellPerks.Models.Challenge c) => string.IsNullOrWhiteSpace(c.Category) ? "General" : c.Category;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Challenges</h1>
+        <div class="text-muted">Join a challenge, log your progress, and earn the reward when you reach the target.</div>
+    </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">Create New</a>
+    }
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<nav class="cat-tabs" aria-label="Challenge categories">
+    <a asp-action="Index" class="cat-tab @(string.IsNullOrEmpty(current) ? "active" : "")">All <small>@total</small></a>
+    @foreach (var cat in WellPerks.Models.ChallengeCategories.All.Where(c => counts.ContainsKey(c)))
+    {
+        <a asp-action="Index" asp-route-category="@cat"
+           class="cat-tab @(current == cat ? "active" : "")">@cat <small>@counts[cat]</small></a>
+    }
+</nav>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Dates</th>
+                    <th>Target</th>
+                    <th>Reward</th>
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <th style="min-width:180px">My progress</th>
+                    }
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var done = item.IsTeam
+                    ? (teamTotals.ContainsKey(item.Id) ? teamTotals[item.Id] : 0)
+                    : (progress.ContainsKey(item.Id) ? progress[item.Id] : 0);
+                    var target = Math.Max(item.TargetAmount, 1);
+                    var pct = Math.Min(100, done * 100 / target);
+
+                    <tr>
+                        <td>@item.Name @if (item.IsTeam) {
+                            <span class="pill ms-1">Team</span>
+                        }
+                    </td>
+                        <td><span class="pill">@Cat(item)</span></td>
+                        <td>@item.StartDate.ToString("dd MMM") – @item.EndDate.ToString("dd MMM")</td>
+                        <td>@item.TargetAmount.ToString("N0") @item.Unit</td>
+                        <td>+@item.RewardPoints pts</td>
+                        @if (!User.IsInRole("Admin"))
+                        {
+                            <td>
+                                @if (joined.Contains(item.Id))
+                                {
+                                    <div class="progress" style="height:8px" role="progressbar"
+                                         aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                                        <div class="progress-bar" style="width:@(pct)%"></div>
+                                    </div>
+                                    <div class="text-muted small mt-1">@done.ToString("N0") / @item.TargetAmount.ToString("N0")</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                        }
+                        <td>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Participants" asp-route-id="@item.Id">Participants</a> <text>|</text>
+                                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> <text>|</text>
+                                <form asp-action="Duplicate" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-link p-0 align-baseline">Duplicate</button>
+                                </form> <text>|</text>
+                                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                            }
+                            else if (item.EndDate < DateTime.Today)
+                            {
+                                <span class="text-muted">Ended</span>
+                            }
+                            else if (joined.Contains(item.Id))
+                            {
+                                <span class="pill">Joined</span>
+                            }
+                            else
+                            {
+                                <form asp-action="Join" asp-route-id="@item.Id" method="post">
+                                    <button class="btn btn-primary btn-sm">Join</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any())
+    {
+        <p class="text-muted p-3 mb-0">No challenges in this category yet.</p>
+    }
+</div>

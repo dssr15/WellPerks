@@ -1,0 +1,151 @@
+﻿@model WellPerks.Models.AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Overview";
+    var names = (Dictionary<string, string>)ViewBag.Names;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Overview</h1>
+        <div class="text-muted">What needs your attention, and how the program is doing.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Challenges" asp-action="Create" class="btn btn-primary">New challenge</a>
+        <a asp-controller="Perks" asp-action="Create" class="btn btn-light-green">Add perk</a>
+    </div>
+</div>
+
+<div class="card p-4 mb-4" style="background:var(--tint);border-color:transparent">
+    <h2 class="h6 mb-3">Needs attention</h2>
+
+    @if (Model.PendingCount == 0 && Model.UnassignedEmployees == 0)
+    {
+        <div>You're all caught up.</div>
+    }
+    else
+    {
+        <div class="attention-grid">
+            @if (Model.PendingCount > 0)
+            {
+                <div>
+                    <strong>@Model.PendingCount</strong>
+                    submission@(Model.PendingCount == 1 ? "" : "s") waiting for review
+                </div>
+                <a asp-controller="Activities" asp-action="Review" class="btn btn-primary btn-sm">Review now</a>
+            }
+
+            @if (Model.UnassignedEmployees > 0)
+            {
+                <div>
+                    <strong>@Model.UnassignedEmployees</strong>
+                    employee@(Model.UnassignedEmployees == 1 ? "" : "s") without a department
+                </div>
+                <a asp-action="Employees" class="btn btn-primary btn-sm">Assign</a>
+            }
+        </div>
+    }
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6 col-xl-3">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Participation</div>
+            <div style="font-size:36px;font-weight:600">@Model.ParticipationRate%</div>
+            <div class="text-muted small">@Model.Participants of @Model.TotalEmployees employees</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Points issued</div>
+            <div style="font-size:36px;font-weight:600">@Model.PointsIssued.ToString("N0")</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Points redeemed</div>
+            <div style="font-size:36px;font-weight:600">@Model.PointsRedeemed.ToString("N0")</div>
+        </div>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Avg. wellbeing</div>
+            <div style="font-size:36px;font-weight:600">@Model.AverageMood / 5</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 mb-0">Waiting for review</h2>
+                <a asp-controller="Activities" asp-action="Review">View all</a>
+            </div>
+            @if (!Model.RecentPending.Any())
+            {
+                <p class="text-muted mb-0">Nothing waiting.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr><th>Employee</th><th>Challenge</th><th>Entry</th><th>Date</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in Model.RecentPending)
+                            {
+                                <tr>
+                                    <td>@(names.ContainsKey(p.UserId) ? names[p.UserId] : "-")</td>
+                                    <td>@p.Challenge?.Name</td>
+                                    <td>+@p.Amount.ToString("N0") @p.Challenge?.Unit</td>
+                                    <td>@p.Date.ToString("dd MMM")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        <div class="card p-4 mb-4">
+            <h2 class="h6 mb-3">Challenge participation</h2>
+            @if (!Model.ChallengeStats.Any())
+            {
+                <p class="text-muted mb-0">No challenges yet.</p>
+            }
+            @foreach (var c in Model.ChallengeStats)
+            {
+                var pct = Math.Min(100, c.Enrolled * 100 / Math.Max(Model.TotalEmployees, 1));
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small">
+                        <span>@c.Name</span>
+                        <span class="text-muted">@c.Enrolled joined · @c.Completed completed</span>
+                    </div>
+                    <div class="progress mt-1" style="height:6px" role="progressbar"
+                         aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width:@(pct)%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="card p-4">
+            <h2 class="h6 mb-3">Most redeemed perks</h2>
+            @if (!Model.TopPerks.Any())
+            {
+                <p class="text-muted mb-0">No redemptions yet.</p>
+            }
+            @foreach (var perk in Model.TopPerks)
+            {
+                <div class="d-flex justify-content-between border-top py-2 small">
+                    <span>@perk.Name</span>
+                    <strong>@perk.Count</strong>
+                </div>
+            }
+        </div>
+    </div>
+</div>

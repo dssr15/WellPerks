@@ -1,0 +1,67 @@
+﻿@model IEnumerable<WellPerks.Models.ActivityLog>
+
+@{
+    ViewData["Title"] = "Review submissions";
+    var names = (Dictionary<string, string>)ViewBag.Names;
+}
+
+<h1 class="mb-1">Review submissions</h1>
+<p class="text-muted mb-4">Check each submission, then approve it to award points or reject it.</p>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Employee</th>
+                    <th>Challenge</th>
+                    <th>Submitted</th>
+                    <th>Amount</th>
+                    <th>Proof / notes</th>
+                    <th>Reward</th>
+                    <th>Decision</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>@names[item.UserId]</td>
+                        <td>@item.Challenge?.Name</td>
+                        <td>@item.Date.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @item.Amount.ToString("N0") @item.Challenge?.Unit
+                            <div class="text-muted small">target @item.Challenge?.TargetAmount.ToString("N0")</div>
+                        </td>
+                        <td>
+                            @item.Notes
+                            @if (item.ProofFileName != null)
+                            {
+                                <div class="mt-2">
+                                    <a asp-action="Proof" asp-route-id="@item.Id" target="_blank">
+                                        <img src="@Url.Action("Proof", new { id = item.Id })"
+                                             alt="Proof image" style="max-height:70px;border-radius:8px" />
+                                    </a>
+                                </div>
+                            }
+                        </td>
+                        <td>@item.Challenge?.RewardPoints pts</td>
+                        <td style="min-width:260px">
+                            <form asp-action="Approve" asp-route-id="@item.Id" method="post" class="mb-2">
+                                <button class="btn btn-primary btn-sm">Approve</button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@item.Id" method="post" class="d-flex gap-2">
+                                <input name="comment" class="form-control form-control-sm" placeholder="Reason (optional)" />
+                                <button class="btn btn-light-green btn-sm">Reject</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any())
+    {
+        <p class="text-muted p-3 mb-0">Nothing waiting for review.</p>
+    }
+</div>

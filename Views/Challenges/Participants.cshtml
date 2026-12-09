@@ -1,0 +1,150 @@
+﻿@model WellPerks.Models.ParticipantsViewModel
+
+@{
+    ViewData["Title"] = "Participants";
+    var departments = (string[])ViewBag.Departments;
+    var c = Model.Challenge;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">@c.Name</h1>
+        <div class="text-muted">
+            @c.StartDate.ToString("dd MMM") – @c.EndDate.ToString("dd MMM yyyy") ·
+            Target @c.TargetAmount.ToString("N0") @c.Unit · +@c.RewardPoints pts
+        </div>
+    </div>
+    <a asp-action="Index" class="btn btn-light-green">Back to challenges</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+@if (Model.Ended)
+{
+    <div class="alert alert-warning">This challenge has ended. You can still review who took part, but new people can't be assigned.</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card p-4">
+            <h2 class="h6 mb-3">Enrolled (@Model.Enrolled.Count)</h2>
+
+            @if (!Model.Enrolled.Any())
+            {
+                <p class="text-muted mb-0">Nobody is enrolled yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Progress</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.Enrolled)
+                            {
+                                var target = Math.Max(c.TargetAmount, 1);
+                                var pct = Math.Min(100, r.Done * 100 / target);
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@r.Name</div>
+                                        <div class="text-muted small">
+                                            @(string.IsNullOrEmpty(r.Department) ? "Unassigned" : r.Department)
+                                        </div>
+                                    </td>
+                                    <td style="min-width:160px">
+                                        @if (r.Completed)
+                                        {
+                                            <span class="pill">Completed</span>
+                                        }
+                                        else
+                                        {
+                                            <div class="progress" style="height:6px" role="progressbar"
+                                                 aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                                                <div class="progress-bar" style="width:@(pct)%"></div>
+                                            </div>
+                                            <div class="text-muted small mt-1">@r.Done.ToString("N0") / @c.TargetAmount.ToString("N0")</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (r.HasEntries)
+                                        {
+                                            <span class="text-muted small">Has entries</span>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="Unassign" asp-route-id="@c.Id" method="post"
+                                                  onsubmit="return confirm('Remove @r.Name from this challenge?');">
+                                                <input type="hidden" name="userId" value="@r.UserId" />
+                                                <button class="btn btn-light-green btn-sm">Remove</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-4 mb-4">
+            <h2 class="h6 mb-1">Assign a whole department</h2>
+            <p class="text-muted small">Adds everyone in the department who isn't enrolled yet.</p>
+            <form asp-action="AssignDepartment" asp-route-id="@c.Id" method="post" class="d-flex gap-2">
+                <select name="department" class="form-select" aria-label="Department" disabled="@Model.Ended">
+                    <option value="">Choose department</option>
+                    @foreach (var d in departments)
+                    {
+                        <option value="@d">@d</option>
+                    }
+                </select>
+                <button class="btn btn-primary" disabled="@Model.Ended">Assign</button>
+            </form>
+        </div>
+
+        <div class="card p-4">
+            <h2 class="h6 mb-1">Assign individual employees</h2>
+            <p class="text-muted small">@Model.Available.Count not yet enrolled.</p>
+
+            @if (!Model.Available.Any())
+            {
+                <p class="text-muted mb-0">Everyone is already enrolled.</p>
+            }
+            else
+            {
+                <form asp-action="Assign" asp-route-id="@c.Id" method="post">
+                    <div style="max-height:280px;overflow-y:auto" class="border rounded-3 p-2 mb-3">
+                        @foreach (var u in Model.Available)
+                        {
+                            var label = !string.IsNullOrWhiteSpace(u.FullName) ? u.FullName : u.Email;
+                            <div class="form-check py-1">
+                                <input class="form-check-input" type="checkbox" name="userIds"
+                                       value="@u.Id" id="u-@u.Id" disabled="@Model.Ended" />
+                                <label class="form-check-label" for="u-@u.Id">
+                                    @label
+                                    <span class="text-muted small">
+                                        · @(string.IsNullOrEmpty(u.Department) ? "Unassigned" : u.Department)
+                                    </span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <button class="btn btn-primary" disabled="@Model.Ended">Assign selected</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

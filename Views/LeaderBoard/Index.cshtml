@@ -1,0 +1,67 @@
+﻿@model List<WellPerks.Models.LeaderboardRow>
+
+@{
+    ViewData["Title"] = "Leaderboard";
+    var period = (string)ViewBag.Period;
+    var mine = (string?)ViewBag.MyDepartment;
+    var top = Model.Any() ? Math.Max(Model.Max(r => r.PointsPerMember), 1) : 1;
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Department leaderboard</h1>
+        <div class="text-muted">Ranked by points per member, so every team size competes fairly.</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Index" asp-route-period="month"
+           class="btn @(period == "month" ? "btn-primary" : "btn-light-green")">This month</a>
+        <a asp-action="Index" asp-route-period="all"
+           class="btn @(period == "all" ? "btn-primary" : "btn-light-green")">All time</a>
+    </div>
+</div>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Department</th>
+                    <th style="min-width:200px">Points per member</th>
+                    <th>Members</th>
+                    <th>Total points</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (int i = 0; i < Model.Count; i++)
+                {
+                    var r = Model[i];
+                    var pct = r.PointsPerMember * 100 / top;
+                    <tr>
+                        <td><strong>@(i + 1)</strong></td>
+                        <td>
+                            @r.Department
+                            @if (r.Department == mine)
+                            {
+                                <span class="pill ms-2">Your team</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@r.PointsPerMember</div>
+                            <div class="progress" style="height:6px" role="progressbar"
+                                 aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar" style="width:@(pct)%"></div>
+                            </div>
+                        </td>
+                        <td>@r.Members</td>
+                        <td>@r.TotalPoints</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (!Model.Any())
+    {
+        <p class="text-muted p-3 mb-0">No departments to rank yet. HR needs to assign employees to departments first.</p>
+    }
+</div>

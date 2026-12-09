@@ -1,0 +1,34 @@
+﻿@model WellPerks.Controllers.DemoUserRow
+
+<div class="card p-4 h-100">
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="redeem-icon" aria-hidden="true">@(Model.Name.Substring(0, 1).ToUpper())</div>
+        <div class="flex-grow-1" style="min-width:0">
+            <div class="fw-semibold text-truncate">@Model.Name</div>
+            <div class="text-muted small text-truncate">@Model.Email</div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-1 mb-3">
+        @if (Model.IsAdmin)
+        {
+            <span class="pill">Admin</span>
+        }
+        else
+        {
+            <span class="pill">@(string.IsNullOrEmpty(Model.Department) ? "No department" : Model.Department)</span>
+            <span class="pill">@Model.Points.ToString("N0") pts</span>
+        }
+        @if (Model.IsLocked)
+        {
+            <span class="pill" style="background:#F6E3E1;color:#9A3B32">Deactivated</span>
+        }
+    </div>
+
+    <form asp-controller="Demo" asp-action="LoginAs" method="post" class="mt-auto">
+        <input type="hidden" name="id" value="@Model.Id" />
+        <button type="submit" class="btn btn-primary w-100" disabled="@Model.IsLocked">
+            Sign in as @Model.Name.Split(' ')[0]
+        </button>
+    </form>
+</div>

@@ -1,0 +1,30 @@
+﻿@model List<WellPerks.Models.Achievement>
+@{
+    var got = Model.Select(a => a.Code).ToHashSet();
+    var teamExtras = Model.Where(a => a.Code.StartsWith("TEAM_") && WellPerks.Models.AchievementCatalog.Find(a.Code) == null).ToList();
+}
+
+<div class="badge-grid">
+    @foreach (var b in WellPerks.Models.AchievementCatalog.All)
+    {
+        var earnedIt = got.Contains(b.Code);
+        <div class="badge-tile @(earnedIt ? "" : "locked")">
+            <div class="badge-icon" aria-hidden="true">@(earnedIt ? "★" : "🔒")</div>
+            <div class="fw-semibold small">@b.Title @if (!earnedIt) {
+                <span class="visually-hidden">(locked)</span>
+            }
+        </div>
+        <div class="text-muted small mb-1">@b.Description</div>
+        <span class="pill">+@b.Points pts</span>
+    </div>
+}
+@foreach (var t in teamExtras)
+{
+    <div class="badge-tile">
+        <div class="badge-icon" aria-hidden="true">★</div>
+        <div class="fw-semibold small">@t.Title</div>
+        <div class="text-muted small mb-1">@t.AwardedDate.ToString("dd MMM yyyy")</div>
+        <span class="pill">+@t.Points pts</span>
+    </div>
+}
+</div>

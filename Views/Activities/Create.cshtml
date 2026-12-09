@@ -1,0 +1,43 @@
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Submit activity";
+}
+
+<h1 class="mb-1">Submit completion</h1>
+@if (!((SelectList)ViewBag.Challenges).Any())
+{
+    <div class="alert alert-warning">
+        You have no active challenges to submit. <a asp-controller="Challenges" asp-action="Index">Join a challenge</a> first.
+    </div>
+}
+<p class="text-muted mb-4">Tell us what you did. An admin will verify it before points are added.</p>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card p-4" style="max-width:640px">
+    <form asp-action="Create" method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label class="form-label text-muted" for="challengeId">Challenge</label>
+            <select id="challengeId" name="challengeId" class="form-select"
+                    asp-items="(SelectList)ViewBag.Challenges"></select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label text-muted" for="amount">Amount for this entry (e.g. steps today)</label>
+            <input id="amount" name="amount" type="number" min="1" class="form-control" required />
+        </div>
+        <div class="mb-4">
+            <label class="form-label text-muted" for="notes">Proof or notes</label>
+            <textarea id="notes" name="notes" rows="3" class="form-control"
+                      placeholder="e.g. 11,200 steps on my watch, or a link to a screenshot"></textarea>
+        </div>
+        <div class="mb-4">
+            <label class="form-label text-muted" for="proof">Proof image (PNG or JPG, max 5 MB)</label>
+            <input id="proof" name="proof" type="file" class="form-control"
+                   accept=".png,.jpg,.jpeg,image/png,image/jpeg" />
+        </div>
+        <button type="submit" class="btn btn-primary">Submit for review</button>
+    </form>
+</div>
