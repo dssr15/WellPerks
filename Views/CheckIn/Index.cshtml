@@ -1,0 +1,93 @@
+﻿@{
+    ViewData["Title"] = "Weekly check-in";
+    var done = (bool)ViewBag.Done;
+    var recent = (List<WellPerks.Models.WellbeingCheckIn>)ViewBag.Recent;
+    var moods = WellPerks.Models.CheckInOptions.Moods;
+}
+
+<div class="mb-4">
+    <h1 class="mb-1">Weekly check-in</h1>
+    <div class="text-muted">Takes 30 seconds and earns 25 points. HR only ever sees team averages.</div>
+</div>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        @if (done)
+        {
+            <div class="card p-5 text-center">
+                <div style="font-size:48px" aria-hidden="true">🎉</div>
+                <h2 class="h5 mt-2">You've checked in this week</h2>
+                <p class="text-muted mb-0">Come back on Monday for the next one.</p>
+            </div>
+        }
+        else
+        {
+            <div class="card p-4">
+                <form asp-action="Index" method="post">
+                    <fieldset class="mb-4">
+                        <legend class="h6">How are you feeling this week?</legend>
+                        <div class="chip-group">
+                            @foreach (var m in moods)
+                            {
+                                <label class="chip">
+                                    <input type="radio" name="mood" value="@m.Value" required />
+                                    <span><span class="emo" aria-hidden="true">@m.Emoji</span>@m.Label</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="mb-4">
+                        <legend class="h6">How stressed do you feel?</legend>
+                        <div class="chip-group">
+                            @for (int i = 1; i <= 5; i++)
+                            {
+                                var text = i == 1 ? "Calm" : i == 5 ? "Very stressed" : i.ToString();
+                                <label class="chip small">
+                                    <input type="radio" name="stress" value="@i" required />
+                                    <span>@text</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+
+                    <fieldset class="mb-4">
+                        <legend class="h6">What's affecting you? <span class="text-muted fw-normal">(optional)</span></legend>
+                        <div class="chip-group">
+                            @foreach (var f in WellPerks.Models.CheckInOptions.Factors)
+                            {
+                                <label class="chip small">
+                                    <input type="checkbox" name="factors" value="@f" />
+                                    <span>@f</span>
+                                </label>
+                            }
+                        </div>
+                    </fieldset>
+
+                    <button class="btn btn-primary">Submit check-in · +25 pts</button>
+                </form>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-4">
+            <h2 class="h6 mb-3">Your recent weeks</h2>
+            @if (!recent.Any())
+            {
+                <p class="text-muted mb-0">Nothing yet. Your first check-in also earns a badge.</p>
+            }
+            @foreach (var c in recent)
+            {
+                var m = moods.First(x => x.Value == c.Mood);
+                <div class="d-flex justify-content-between align-items-center border-top py-2">
+                    <span>Week of @c.WeekStart.ToString("dd MMM")</span>
+                    <span><span aria-hidden="true" style="font-size:22px">@m.Emoji</span> <span class="text-muted small">@m.Label</span></span>
+                </div>
+            }
+        </div>
+    </div>
+</div>

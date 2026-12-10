@@ -13,6 +13,7 @@
             new("CHALLENGE_DONE", "Finisher",       "Complete your first challenge", 50),
             new("TEAM_PLAYER",    "Team Player",    "Help your department reach a team goal", 50),
             new("TREAT_YOURSELF", "Treat Yourself", "Redeem your first perk", 10),
+            new("FIRST_CHECKIN", "Self-Aware", "Complete your first weekly check-in", 15),
         };
 
         public static BadgeDef? Find(string code) => All.FirstOrDefault(b => b.Code == code);

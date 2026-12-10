@@ -76,6 +76,17 @@
     <div class="card p-4 mb-4">
         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <div>
+                @if (!Model.CheckedInThisWeek)
+                {
+                    <div class="card p-4 mb-4 d-flex flex-row align-items-center justify-content-between flex-wrap gap-3"
+                         style="background:var(--tint);border-color:transparent">
+                        <div>
+                            <h5 class="mb-1">How are you feeling this week?</h5>
+                            <div class="text-muted small">A 30-second check-in earns +25 points. HR only sees team averages.</div>
+                        </div>
+                        <a asp-controller="CheckIn" asp-action="Index" class="btn btn-primary">Check in</a>
+                    </div>
+                }
                 <h5 class="mb-0">Streak and badges</h5>
                 <div class="text-muted small">Log activity on consecutive days to earn bonus points.</div>
             </div>

@@ -30,6 +30,17 @@ public class RedemptionsController : Controller
             .OrderByDescending(r => r.Date)
             .ToListAsync();
 
+        var missing = items.Where(r => string.IsNullOrEmpty(r.Code)).ToList();
+        foreach (var r in missing)
+        {
+            string c;
+            do { c = VoucherHelper.NewCode(); }
+            while (await _context.Redemptions.AnyAsync(x => x.Code == c));
+            r.Code = c;
+            r.Status = "Ready";
+        }
+        if (missing.Count > 0) await _context.SaveChangesAsync();
+
         return View(items);
     }
 

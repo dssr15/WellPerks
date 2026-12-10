@@ -506,3 +506,127 @@ a {
         display: block;
         flex: none;
     }
+
+/* Check-in chips */
+.chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.chip {
+    position: relative;
+    margin: 0;
+}
+
+    .chip input {
+        position: absolute;
+        opacity: 0;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+    }
+
+    .chip > span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 16px;
+        min-width: 84px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        color: var(--muted);
+        font-size: 13px;
+        transition: .15s;
+    }
+
+    .chip .emo {
+        font-size: 28px;
+        line-height: 1;
+    }
+
+    .chip > span:hover {
+        border-color: var(--accent);
+    }
+
+    .chip input:checked + span {
+        border-color: var(--accent);
+        background: var(--tint);
+        color: var(--accent);
+        font-weight: 600;
+    }
+
+    .chip input:focus-visible + span {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .chip.small > span {
+        flex-direction: row;
+        min-width: 0;
+        padding: 8px 14px;
+        border-radius: 99px;
+    }
+
+/* Wellbeing trend */
+.trend {
+    display: flex;
+    gap: 14px;
+    align-items: flex-end;
+}
+
+.trend-col {
+    flex: 1;
+    text-align: center;
+}
+
+.trend-bar-wrap {
+    height: 140px;
+    display: flex;
+    align-items: flex-end;
+    margin-bottom: 6px;
+}
+
+.trend-bar {
+    width: 100%;
+    background: var(--accent);
+    border-radius: 10px 10px 4px 4px;
+}
+
+    .trend-bar.empty {
+        background: #E4E8E5;
+    }
+
+/* Voucher code */
+.voucher-code {
+    background: var(--tint);
+    color: var(--accent);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    font-size: 14px;
+}
+
+/* Printing the HR report */
+@media print {
+    .admin-side, .no-print {
+        display: none !important;
+    }
+
+    .admin-main {
+        padding: 0 !important;
+    }
+
+    body {
+        background: #fff;
+    }
+
+    .card {
+        break-inside: avoid;
+        border: 1px solid #ccc;
+    }
+}

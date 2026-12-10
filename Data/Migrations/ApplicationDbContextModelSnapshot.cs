@@ -420,6 +420,11 @@ namespace WellPerks.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
 
@@ -428,6 +433,14 @@ namespace WellPerks.Data.Migrations
 
                     b.Property<int>("PointsSpent")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UsedDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -454,6 +467,10 @@ namespace WellPerks.Data.Migrations
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Factors")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("Mood")
                         .HasColumnType("int");
 
@@ -463,6 +480,9 @@ namespace WellPerks.Data.Migrations
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("WeekStart")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("Id");
 

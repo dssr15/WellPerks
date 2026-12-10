@@ -73,6 +73,10 @@ namespace WellPerks.Controllers
                     var index = board.FindIndex(r => r.Department == model.Department);
                     if (index >= 0) model.DepartmentRank = index + 1;
                 }
+
+                var thisWeek = WeekHelper.StartOfWeek(DateTime.Today);
+                model.CheckedInThisWeek = await _context.CheckIns
+                    .AnyAsync(c => c.UserId == user!.Id && c.WeekStart == thisWeek);
             }
 
             return View(model);

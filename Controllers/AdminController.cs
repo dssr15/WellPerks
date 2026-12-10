@@ -294,5 +294,114 @@ namespace WellPerks.Controllers
             TempData["Success"] = "Deleted the account for " + name + ".";
             return RedirectToAction(nameof(Employees));
         }
+
+        public async Task<IActionResult> Wellbeing()
+        {
+            const int MinGroup = 3;   // groups smaller than this are hidden to protect anonymity
+
+            var adminIds = (await _userManager.GetUsersInRoleAsync("Admin")).Select(u => u.Id).ToList();
+            var staff = await _userManager.Users.Where(u => !adminIds.Contains(u.Id)).ToListAsync();
+            var staffIds = staff.Select(s => s.Id).ToList();
+
+            var thisWeek = WeekHelper.StartOfWeek(DateTime.Today);
+            var sixWeeksAgo = thisWeek.AddDays(-35);
+
+            var rows = await _context.CheckIns
+                .Where(c => staffIds.Contains(c.UserId) && c.WeekStart >= sixWeeksAgo)
+                .ToListAsync();
+
+            double? AvgMood(List<WellbeingCheckIn> l) => l.Count >= MinGroup ? Math.Round(l.Average(c => c.Mood), 1) : null;
+            double? AvgStress(List<WellbeingCheckIn> l) => l.Count >= MinGroup ? Math.Round(l.Average(c => c.Stress), 1) : null;
+
+            var cur = rows.Where(c => c.WeekStart == thisWeek).ToList();
+            var prev = rows.Where(c => c.WeekStart == thisWeek.AddDays(-7)).ToList();
+
+            var model = new WellbeingViewModel
+            {
+                MinGroup = MinGroup,
+                Employees = staff.Count,
+                RespondedThisWeek = cur.Select(c => c.UserId).Distinct().Count(),
+                MoodThisWeek = AvgMood(cur),
+                MoodLastWeek = AvgMood(prev),
+                StressThisWeek = AvgStress(cur),
+                Trend = Enumerable.Range(0, 6).Select(i =>
+                {
+                    var wk = sixWeeksAgo.AddDays(7 * i);
+                    var l = rows.Where(c => c.WeekStart == wk).ToList();
+                    return new WeekPoint { Week = wk, Count = l.Count, Mood = AvgMood(l) };
+                }).ToList()
+            };
+            model.ResponseRate = model.Employees == 0 ? 0 : model.RespondedThisWeek * 100 / model.Employees;
+
+            if (rows.Count >= MinGroup)
+            {
+                foreach (var r in rows)
+                    if (r.Mood is >= 1 and <= 5) model.MoodCounts[r.Mood - 1]++;
+
+                model.Factors = rows.Where(r => !string.IsNullOrEmpty(r.Factors))
+                    .SelectMany(r => r.Factors!.Split(',', StringSplitOptions.RemoveEmptyEntries))
+                    .GroupBy(f => f)
+                    .Select(g => new KeyValuePair<string, int>(g.Key, g.Count()))
+                    .OrderByDescending(k => k.Value).Take(6).ToList();
+            }
+
+            var deptOf = staff.ToDictionary(s => s.Id, s => s.Department ?? "");
+            var recent = rows.Where(c => c.WeekStart >= thisWeek.AddDays(-21)).ToList();
+            foreach (var g in recent.GroupBy(c => deptOf.ContainsKey(c.UserId) ? deptOf[c.UserId] : ""))
+            {
+                if (string.IsNullOrEmpty(g.Key)) continue;
+                if (g.Count() < MinGroup) { model.HiddenDepartments++; continue; }
+                model.Departments.Add(new DeptMood
+                {
+                    Department = g.Key,
+                    Responses = g.Count(),
+                    Mood = Math.Round(g.Average(c => c.Mood), 1),
+                    Stress = Math.Round(g.Average(c => c.Stress), 1)
+                });
+            }
+            model.Departments = model.Departments.OrderByDescending(d => d.Mood).ToList();
+
+            return View(model);
+        }
+
+        public IActionResult Voucher() => View();
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Voucher(string? code)
+        {
+            code = (code ?? "").Trim().ToUpperInvariant();
+            ViewBag.Code = code;
+
+            var r = await _context.Redemptions.Include(x => x.Perk)
+                .FirstOrDefaultAsync(x => x.Code == code);
+
+            if (r == null) { ViewBag.NotFound = true; return View(); }
+
+            var owner = await _userManager.FindByIdAsync(r.UserId);
+            ViewBag.Owner = owner?.FullName ?? owner?.Email ?? "Unknown";
+            ViewBag.Dept = owner?.Department;
+            ViewBag.Redemption = r;
+            return View();
+        }
+
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkUsed(int id)
+        {
+            var r = await _context.Redemptions.FindAsync(id);
+            if (r == null) return NotFound();
+
+            if (r.Status == "Used")
+            {
+                TempData["Error"] = "That voucher was already used on " + r.UsedDate?.ToString("dd MMM yyyy h:mm tt") + ".";
+            }
+            else
+            {
+                r.Status = "Used";
+                r.UsedDate = DateTime.Now;
+                await _context.SaveChangesAsync();
+                TempData["Success"] = "Voucher " + r.Code + " marked as used.";
+            }
+            return RedirectToAction(nameof(Voucher));
+        }
     }
 }

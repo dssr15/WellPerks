@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -6,160 +5,71 @@ using Microsoft.EntityFrameworkCore;
 using WellPerks.Data;
 using WellPerks.Models;
 
-public class CheckInController : Controller
+namespace WellPerks.Controllers
 {
-    private readonly ApplicationDbContext _context;
-    private readonly UserManager<ApplicationUser> _userManager;
-
-    public CheckInController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    [Authorize(Policy = "EmployeeOnly")]
+    public class CheckInController : Controller
     {
-        _context = context;
-        _userManager = userManager;
-    }
+        private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-    // GET: WELLBEINGCHECKINS
-    public async Task<IActionResult> Index()    
-    {
-        return View(await _context.CheckIns.ToListAsync());
-    }
-
-    // GET: WELLBEINGCHECKINS/Details/5
-    public async Task<IActionResult> Details(int? id)
-    {
-        if (id == null)
+        public CheckInController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
-            return NotFound();
+            _context = context;
+            _userManager = userManager;
+        }
+        public async Task<IActionResult> Index()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var week = WeekHelper.StartOfWeek(DateTime.Today);
+
+            ViewBag.Done = await _context.CheckIns.AnyAsync(c => c.UserId == user!.Id && c.WeekStart == week);
+            ViewBag.Recent = await _context.CheckIns
+                .Where(c => c.UserId == user!.Id)
+                .OrderByDescending(c => c.WeekStart)
+                .Take(6).ToListAsync();
+            return View();
         }
 
-        var wellbeingcheckin = await _context.CheckIns
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (wellbeingcheckin == null)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Index(int mood, int stress, string[]? factors)
         {
-            return NotFound();
-        }
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Challenge();
 
-        return View(wellbeingcheckin);
-    }
+            if (mood < 1 || mood > 5 || stress < 1 || stress > 5)
+            {
+                TempData["Error"] = "Please choose a mood and a stress level.";
+                return RedirectToAction(nameof(Index));
+            }
 
-    // GET: WELLBEINGCHECKINS/Create
-    [HttpPost, Authorize]
-    public async Task<IActionResult> Create(ActivityLog log)
-    {
-        var user = await _userManager.GetUserAsync(User);
-        if (user == null) return Challenge();
+            var week = WeekHelper.StartOfWeek(DateTime.Today);
+            if (await _context.CheckIns.AnyAsync(c => c.UserId == user.Id && c.WeekStart == week))
+            {
+                TempData["Error"] = "You've already checked in this week.";
+                return RedirectToAction(nameof(Index));
+            }
 
-        log.UserId = user.Id;
-        log.Date = DateTime.Now;
-        log.PointsEarned = 10;              // keep it simple: 10 points per log
-        user.PointsBalance += log.PointsEarned;
+            var clean = (factors ?? Array.Empty<string>())
+                .Where(f => CheckInOptions.Factors.Contains(f)).Distinct().ToArray();
 
-        _context.ActivityLogs.Add(log);
-        await _context.SaveChangesAsync();
-        return RedirectToAction("Index", "Home");
-    }
-
-    // POST: WELLBEINGCHECKINS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,UserId,Date,Mood,Stress,Comment")] WellbeingCheckIn wellbeingcheckin)
-    {
-        if (ModelState.IsValid)
-        {
-            _context.Add(wellbeingcheckin);
+            _context.CheckIns.Add(new WellbeingCheckIn
+            {
+                UserId = user.Id,
+                Date = DateTime.Now,
+                WeekStart = week,
+                Mood = mood,
+                Stress = stress,
+                Factors = string.Join(",", clean)
+            });
             await _context.SaveChangesAsync();
+
+            await AchievementService.AwardAsync(_context, user,
+                "CHECKIN_" + week.ToString("yyyyMMdd"), "Weekly check-in", 25);
+            await AchievementService.AwardBadgeAsync(_context, user, "FIRST_CHECKIN");
+
+            TempData["Success"] = "Thanks for checking in! +25 points";
             return RedirectToAction(nameof(Index));
         }
-        return View(wellbeingcheckin);
-    }
-
-    // GET: WELLBEINGCHECKINS/Edit/5
-    public async Task<IActionResult> Edit(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var wellbeingcheckin = await _context.CheckIns.FindAsync(id);
-        if (wellbeingcheckin == null)
-        {
-            return NotFound();
-        }
-        return View(wellbeingcheckin);
-    }
-
-    // POST: WELLBEINGCHECKINS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,UserId,Date,Mood,Stress,Comment")] WellbeingCheckIn wellbeingcheckin)
-    {
-        if (id != wellbeingcheckin.Id)
-        {
-            return NotFound();
-        }
-
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(wellbeingcheckin);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!WellbeingCheckInExists(wellbeingcheckin.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(wellbeingcheckin);
-    }
-
-    // GET: WELLBEINGCHECKINS/Delete/5
-    public async Task<IActionResult> Delete(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var wellbeingcheckin = await _context.CheckIns
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (wellbeingcheckin == null)
-        {
-            return NotFound();
-        }
-
-        return View(wellbeingcheckin);
-    }
-
-    // POST: WELLBEINGCHECKINS/Delete/5
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int? id)
-    {
-        var wellbeingcheckin = await _context.CheckIns.FindAsync(id);
-        if (wellbeingcheckin != null)
-        {
-            _context.CheckIns.Remove(wellbeingcheckin);
-        }
-
-        await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
-    }
-
-    private bool WellbeingCheckInExists(int? id)
-    {
-        return _context.CheckIns.Any(e => e.Id == id);
     }
 }

@@ -68,6 +68,17 @@ else
                     <div class="mt-1">
                         <span class="pill">@r.Perk?.Category</span>
                     </div>
+                    <div class="mt-2 d-flex align-items-center gap-2 flex-wrap">
+                        <code class="voucher-code">@r.Code</code>
+                        @if (r.Status == "Used")
+                        {
+                            <span class="pill" style="background:#EEE;color:#555">Used @r.UsedDate?.ToString("dd MMM")</span>
+                        }
+                        else
+                        {
+                            <span class="pill">Ready to use</span>
+                        }
+                    </div>
                 </div>
 
                 <div class="text-end">

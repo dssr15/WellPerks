@@ -1,0 +1,144 @@
+﻿@model WellPerks.Models.WellbeingViewModel
+
+@{
+    ViewData["Title"] = "Wellbeing";
+    var moods = WellPerks.Models.CheckInOptions.Moods;
+    string Arrow(double? now, double? before) =>
+        now == null || before == null ? "" : now > before ? "▲ up" : now < before ? "▼ down" : "no change";
+    var maxFactor = Model.Factors.Any() ? Model.Factors.Max(f => f.Value) : 1;
+}
+
+<div class="mb-4">
+    <h1 class="mb-1">Wellbeing</h1>
+    <div class="text-muted">
+        Anonymous, team-level results from weekly check-ins. Groups with fewer than @Model.MinGroup responses are hidden.
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Check-in rate this week</div>
+            <div style="font-size:36px;font-weight:600">@Model.ResponseRate%</div>
+            <div class="text-muted small">@Model.RespondedThisWeek of @Model.Employees employees</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Average mood</div>
+            @if (Model.MoodThisWeek != null)
+            {
+                <div style="font-size:36px;font-weight:600">@Model.MoodThisWeek / 5</div>
+                <div class="text-muted small">@Arrow(Model.MoodThisWeek, Model.MoodLastWeek) vs last week</div>
+            }
+            else
+            {
+                <div class="text-muted mt-2">Not enough responses yet</div>
+            }
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <div class="text-muted">Average stress</div>
+            @if (Model.StressThisWeek != null)
+            {
+                <div style="font-size:36px;font-weight:600">@Model.StressThisWeek / 5</div>
+                <div class="text-muted small">Lower is better</div>
+            }
+            else
+            {
+                <div class="text-muted mt-2">Not enough responses yet</div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card p-4 h-100">
+            <h2 class="h6 mb-3">Mood over the last 6 weeks</h2>
+            <div class="trend">
+                @foreach (var w in Model.Trend)
+                {
+                    var h = w.Mood.HasValue ? (int)Math.Round(w.Mood.Value / 5.0 * 100) : 0;
+                    <div class="trend-col">
+                        <div class="trend-bar-wrap">
+                            <div class="trend-bar @(w.Mood == null ? "empty" : "")" style="height:@(Math.Max(h, 4))%"></div>
+                        </div>
+                        <div class="fw-semibold small">@(w.Mood?.ToString("0.0") ?? "-")</div>
+                        <div class="text-muted small">@w.Week.ToString("dd MMM")</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h2 class="h6 mb-3">How people feel (6 weeks)</h2>
+            <div class="d-flex justify-content-between">
+                @for (int i = 0; i < 5; i++)
+                {
+                    <div class="text-center">
+                        <div style="font-size:30px" aria-hidden="true">@moods[i].Emoji</div>
+                        <div class="fw-semibold">@Model.MoodCounts[i]</div>
+                        <div class="text-muted small">@moods[i].Label</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card p-4 h-100">
+            <h2 class="h6 mb-3">What's affecting people</h2>
+            @if (!Model.Factors.Any())
+            {
+                <p class="text-muted mb-0">Not enough data yet.</p>
+            }
+            @foreach (var f in Model.Factors)
+            {
+                var pct = f.Value * 100 / maxFactor;
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small"><span>@f.Key</span><span class="text-muted">@f.Value</span></div>
+                    <div class="progress" style="height:6px" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width:@(pct)%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card p-4 h-100">
+            <h2 class="h6 mb-3">By department (last 4 weeks)</h2>
+            @if (!Model.Departments.Any())
+            {
+                <p class="text-muted mb-0">No department has enough responses to show.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead><tr><th>Department</th><th>Responses</th><th>Mood</th><th>Stress</th></tr></thead>
+                        <tbody>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <tr>
+                                    <td>@d.Department</td>
+                                    <td>@d.Responses</td>
+                                    <td>@d.Mood / 5</td>
+                                    <td>@d.Stress / 5</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            @if (Model.HiddenDepartments > 0)
+            {
+                <div class="text-muted small mt-2">@Model.HiddenDepartments department(s) hidden: too few responses to stay anonymous.</div>
+            }
+        </div>
+    </div>
+</div>

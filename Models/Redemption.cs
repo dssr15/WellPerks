@@ -1,4 +1,6 @@
-﻿namespace WellPerks.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace WellPerks.Models
 {
     public class Redemption
     {
@@ -8,5 +10,10 @@
         public Perks? Perk { get; set; }
         public DateTime Date { get; set; }
         public int PointsSpent { get; set; }
+        [MaxLength(20)]
+        public string Code { get; set; } = "";
+        [MaxLength(20)]
+        public string Status { get; set; } = "Ready";   // Ready or Used
+        public DateTime? UsedDate { get; set; }
     }
 }

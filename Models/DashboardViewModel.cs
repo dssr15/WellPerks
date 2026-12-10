@@ -19,5 +19,6 @@
 
         // ChallengeId -> total approved amount
         public Dictionary<int, int> Progress { get; set; } = new();
+        public bool CheckedInThisWeek { get; set; }
     }
 }

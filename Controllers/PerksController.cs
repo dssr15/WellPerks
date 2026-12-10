@@ -160,6 +160,7 @@ public class PerksController : Controller
     }
 
     [HttpPost, Authorize(Policy = "EmployeeOnly")]
+    [HttpPost, Authorize(Policy = "EmployeeOnly")]
     public async Task<IActionResult> Redeem(int id)
     {
         var user = await _userManager.GetUserAsync(User);
@@ -171,11 +172,13 @@ public class PerksController : Controller
             TempData["Error"] = "This perk has expired.";
             return RedirectToAction(nameof(Index));
         }
+
         if (perk.Stock.HasValue && perk.Stock.Value <= 0)
         {
             TempData["Error"] = "Sorry, this perk is sold out.";
             return RedirectToAction(nameof(Index));
         }
+
         if (user.PointsBalance < perk.PointsCost)
         {
             TempData["Error"] = "Not enough points.";
@@ -185,15 +188,23 @@ public class PerksController : Controller
         user.PointsBalance -= perk.PointsCost;
         if (perk.Stock.HasValue) perk.Stock -= 1;
 
+        string code;
+        do { code = VoucherHelper.NewCode(); }
+        while (await _context.Redemptions.AnyAsync(r => r.Code == code));
+
         _context.Redemptions.Add(new Redemption
         {
             UserId = user.Id,
             PerkId = perk.Id,
             Date = DateTime.Now,
-            PointsSpent = perk.PointsCost
+            PointsSpent = perk.PointsCost,
+            Code = code,
+            Status = "Ready"
         });
+
         await _context.SaveChangesAsync();
         await AchievementService.AwardBadgeAsync(_context, user, "TREAT_YOURSELF");
+
         TempData["Success"] = "You redeemed " + perk.Name + " for " + perk.PointsCost.ToString("N0") + " points.";
         return RedirectToAction("Index", "Redemptions");
     }
