@@ -33,7 +33,8 @@
                 <a class="side-link @On("Admin", "Employees")" asp-controller="Admin" asp-action="Employees">Employees</a>
                 <a class="side-link @On("Leaderboard")" asp-controller="Leaderboard" asp-action="Index">Leaderboard</a>
                 <a class="side-link @On("Admin", "Wellbeing")" asp-controller="Admin" asp-action="Wellbeing">Wellbeing</a>
-                <a class="side-link @On("Admin", "Voucher")" asp-controller="Admin" asp-action="Voucher">Vouchers</a>
+                <a class="side-link @(ctrl == "Admin" && (act == "Vouchers" || act == "Voucher") ? "active" : "")"
+                   asp-controller="Admin" asp-action="Vouchers">Vouchers</a>
             </nav>
 
             <div class="admin-user">

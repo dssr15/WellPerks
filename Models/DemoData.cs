@@ -140,6 +140,35 @@ namespace WellPerks.Models
                     await context.SaveChangesAsync();
                 }
 
+                // Demo vouchers: a mix of ready, used and old, on every second account
+                if (p.Points > 0 && i % 2 == 0 && !await context.Redemptions.AnyAsync(r => r.UserId == user!.Id))
+                {
+                    var demoPerks = await context.Perks.OrderBy(x => x.Id).Take(4).ToListAsync();
+                    if (demoPerks.Count > 0)
+                    {
+                        var vr = new Random(i * 31 + 7);
+                        int n = vr.Next(1, 3);
+                        for (int k = 0; k < n; k++)
+                        {
+                            var perk = demoPerks[vr.Next(demoPerks.Count)];
+                            var daysAgo = vr.Next(2, 45);
+                            var isUsed = vr.Next(3) == 0;
+
+                            context.Redemptions.Add(new Redemption
+                            {
+                                UserId = user!.Id,
+                                PerkId = perk.Id,
+                                Date = DateTime.Now.AddDays(-daysAgo),
+                                PointsSpent = perk.PointsCost,
+                                Code = VoucherHelper.NewCode(),
+                                Status = isUsed ? "Used" : "Ready",
+                                UsedDate = isUsed ? DateTime.Now.AddDays(-daysAgo + 1) : null
+                            });
+                        }
+                        await context.SaveChangesAsync();
+                    }
+                }
+
                 log.LogInformation("Demo account ready: {Email}", p.Email);
             }
         }

@@ -364,13 +364,13 @@ namespace WellPerks.Controllers
             return View(model);
         }
 
-        public IActionResult Voucher() => View();
-
-        [HttpPost, ValidateAntiForgeryToken]
+        // Works from the search box and from links (?code=WP-XXXX-XXXX)
         public async Task<IActionResult> Voucher(string? code)
         {
             code = (code ?? "").Trim().ToUpperInvariant();
             ViewBag.Code = code;
+
+            if (code.Length == 0) return View();
 
             var r = await _context.Redemptions.Include(x => x.Perk)
                 .FirstOrDefaultAsync(x => x.Code == code);
@@ -401,7 +401,78 @@ namespace WellPerks.Controllers
                 await _context.SaveChangesAsync();
                 TempData["Success"] = "Voucher " + r.Code + " marked as used.";
             }
-            return RedirectToAction(nameof(Voucher));
+            return RedirectToAction(nameof(Voucher), new { code = r.Code });
+        }
+
+        public async Task<IActionResult> Vouchers(string? q, string? status, int? perk, int page = 1)
+        {
+            const int PageSize = 15;
+            var cutoff = DateTime.Today.AddDays(-30);
+
+            var joined = from r in _context.Redemptions
+                         join u in _context.Users on r.UserId equals u.Id
+                         select new { r, u };
+
+            // Counts always cover everything, whatever the filters say
+            var total = await joined.CountAsync();
+            var used = await joined.CountAsync(x => x.r.Status == "Used");
+            var old = await joined.CountAsync(x => x.r.Status != "Used" && x.r.Date < cutoff);
+
+            var filtered = joined;
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                q = q.Trim();
+                filtered = filtered.Where(x =>
+                    x.r.Code.Contains(q) ||
+                    x.r.Perk!.Name.Contains(q) ||
+                    (x.u.FullName != null && x.u.FullName.Contains(q)) ||
+                    (x.u.Email != null && x.u.Email.Contains(q)));
+            }
+
+            if (status == "ready") filtered = filtered.Where(x => x.r.Status != "Used");
+            else if (status == "used") filtered = filtered.Where(x => x.r.Status == "Used");
+            else if (status == "old") filtered = filtered.Where(x => x.r.Status != "Used" && x.r.Date < cutoff);
+            else status = null;
+
+            if (perk.HasValue) filtered = filtered.Where(x => x.r.PerkId == perk.Value);
+
+            var matches = await filtered.CountAsync();
+            var pages = Math.Max(1, (int)Math.Ceiling(matches / (double)PageSize));
+            page = Math.Clamp(page, 1, pages);
+
+            var rows = await filtered
+                .OrderByDescending(x => x.r.Date)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .Select(x => new VoucherRow
+                {
+                    Id = x.r.Id,
+                    Code = x.r.Code,
+                    PerkName = x.r.Perk!.Name,
+                    Employee = x.u.FullName ?? x.u.Email ?? "Unknown",
+                    Department = x.u.Department,
+                    Date = x.r.Date,
+                    IsUsed = x.r.Status == "Used",
+                    UsedDate = x.r.UsedDate
+                })
+                .ToListAsync();
+
+            return View(new VoucherListViewModel
+            {
+                Total = total,
+                Used = used,
+                Ready = total - used,
+                Old = old,
+                Q = q,
+                Status = status,
+                PerkId = perk,
+                Page = page,
+                Pages = pages,
+                Matches = matches,
+                Rows = rows,
+                Perks = await _context.Perks.OrderBy(p => p.Name).ToListAsync()
+            });
         }
     }
 }

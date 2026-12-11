@@ -6,6 +6,7 @@
 
 <div class="mb-4">
     <h1 class="mb-1">Verify voucher</h1>
+    <a asp-action="Vouchers" class="btn btn-light-green btn-sm mb-3">← All vouchers</a>
     <div class="text-muted">Enter the code an employee shows you, check it, then mark it as used.</div>
 </div>
 
@@ -19,7 +20,7 @@
 }
 
 <div class="card p-4 mb-4" style="max-width:640px">
-    <form asp-action="Voucher" method="post" class="d-flex gap-2">
+    <form asp-action="Voucher" method="get" class="d-flex gap-2">
         <label for="code" class="visually-hidden">Voucher code</label>
         <input id="code" name="code" value="@typed" class="form-control text-uppercase"
                placeholder="WP-XXXX-XXXX" autocomplete="off" required />

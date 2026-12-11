@@ -1,0 +1,175 @@
+﻿@model WellPerks.Models.VoucherListViewModel
+
+@{
+    ViewData["Title"] = "Vouchers";
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h1 class="mb-1">Vouchers</h1>
+        <div class="text-muted">Every perk redeemed by employees, and whether it has been used.</div>
+    </div>
+    <a asp-action="Voucher" class="btn btn-primary">Verify a code</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <a asp-action="Vouchers" class="text-decoration-none">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">All vouchers</div>
+                <div style="font-size:28px;font-weight:600;color:var(--ink)">@Model.Total</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-action="Vouchers" asp-route-status="ready" class="text-decoration-none">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">Ready to use</div>
+                <div style="font-size:28px;font-weight:600;color:var(--ink)">@Model.Ready</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-action="Vouchers" asp-route-status="used" class="text-decoration-none">
+            <div class="card p-3 h-100">
+                <div class="text-muted small">Used</div>
+                <div style="font-size:28px;font-weight:600;color:var(--ink)">@Model.Used</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-xl-3">
+        <a asp-action="Vouchers" asp-route-status="old" class="text-decoration-none">
+            <div class="card p-3 h-100" style="@(Model.Old > 0 ? "border-color:#E8C9C5" : "")">
+                <div class="text-muted small">Unused 30+ days</div>
+                <div style="font-size:28px;font-weight:600;color:var(--ink)">@Model.Old</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<form method="get" asp-action="Vouchers" class="card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-lg-5">
+            <label class="form-label text-muted small" for="q">Search</label>
+            <input id="q" name="q" value="@Model.Q" class="form-control"
+                   placeholder="Code, employee, email or perk" />
+        </div>
+        <div class="col-md-6 col-lg-2">
+            <label class="form-label text-muted small" for="status">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All</option>
+                <option value="ready" selected="@(Model.Status == "ready")">Ready</option>
+                <option value="used" selected="@(Model.Status == "used")">Used</option>
+                <option value="old" selected="@(Model.Status == "old")">Unused 30+ days</option>
+            </select>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <label class="form-label text-muted small" for="perk">Perk</label>
+            <select id="perk" name="perk" class="form-select">
+                <option value="">All perks</option>
+                @foreach (var p in Model.Perks)
+                {
+                    <option value="@p.Id" selected="@(Model.PerkId == p.Id)">@p.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-2 d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1">Filter</button>
+            <a asp-action="Vouchers" class="btn btn-light-green">Clear</a>
+        </div>
+    </div>
+</form>
+
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Perk</th>
+                    <th>Employee</th>
+                    <th>Redeemed</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in Model.Rows)
+                {
+                    var age = (DateTime.Today - v.Date.Date).Days;
+                    <tr>
+                        <td>
+                            @if (string.IsNullOrEmpty(v.Code))
+                            {
+                                <span class="text-muted small">Not issued yet</span>
+                            }
+                            else
+                            {
+                                <code class="voucher-code">@v.Code</code>
+                            }
+                        </td>
+                        <td>@v.PerkName</td>
+                        <td>
+                            <div>@v.Employee</div>
+                            <div class="text-muted small">@(string.IsNullOrEmpty(v.Department) ? "No department" : v.Department)</div>
+                        </td>
+                        <td>
+                            <div>@v.Date.ToString("dd MMM yyyy")</div>
+                            <div class="text-muted small">@age day@(age == 1 ? "" : "s") ago</div>
+                        </td>
+                        <td>
+                            @if (v.IsUsed)
+                            {
+                                <span class="pill" style="background:#EEE;color:#555">Used @v.UsedDate?.ToString("dd MMM")</span>
+                            }
+                            else if (age >= 30)
+                            {
+                                <span class="pill" style="background:#F6E3E1;color:#9A3B32">Unused @age days</span>
+                            }
+                            else
+                            {
+                                <span class="pill">Ready</span>
+                            }
+                        </td>
+                        <td class="text-end">
+                            @if (!string.IsNullOrEmpty(v.Code))
+                            {
+                                <a asp-action="Voucher" asp-route-code="@v.Code">Open</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Rows.Any())
+    {
+        <p class="text-muted p-3 mb-0">No vouchers match your search.</p>
+    }
+
+    @if (Model.Pages > 1)
+    {
+        <div class="d-flex justify-content-between align-items-center p-3 pb-1">
+            <span class="text-muted small">@Model.Matches voucher@(Model.Matches == 1 ? "" : "s") · page @Model.Page of @Model.Pages</span>
+            <div class="d-flex gap-2">
+                @if (Model.Page > 1)
+                {
+                    <a class="btn btn-light-green btn-sm" asp-action="Vouchers"
+                       asp-route-q="@Model.Q" asp-route-status="@Model.Status" asp-route-perk="@Model.PerkId"
+                       asp-route-page="@(Model.Page - 1)">Previous</a>
+                }
+                @if (Model.Page < Model.Pages)
+                {
+                    <a class="btn btn-light-green btn-sm" asp-action="Vouchers"
+                       asp-route-q="@Model.Q" asp-route-status="@Model.Status" asp-route-perk="@Model.PerkId"
+                       asp-route-page="@(Model.Page + 1)">Next</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<p class="text-muted small mt-3">
+    "Unused 30+ days" is a prompt to follow up. Vouchers don't expire automatically yet.
+</p>
